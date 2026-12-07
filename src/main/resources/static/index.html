@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANROADS Revenue Billing System</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="envbar" id="envbar">TEST ENVIRONMENT · placeholder rates and GePG simulator · <b>confirm tariffs with TANROADS Finance before go-live</b></div>
+<header class="top">
+  <div class="mark"><div class="road" aria-hidden="true"></div><div><div class="name">TANROADS</div><div class="sub">Revenue Billing System</div></div></div>
+  <div class="spacer"></div>
+  <div class="date" id="sysdate"></div>
+  <div class="user" id="user"></div>
+</header>
+<div class="layout">
+  <nav class="side" id="nav"></nav>
+  <main id="app"><div class="loading">Loading…</div></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<form id="logoutForm" method="post" action="/logout" hidden><input type="hidden" name="_csrf" id="logoutCsrf"></form>
+<script src="/app.js"></script>
+</body>
+</html>

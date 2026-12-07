@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: tanroads-billing
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tanroads_billing}
+    username: ${DB_USER:tanroads}
+    password: ${DB_PASSWORD:tanroads}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none          # Flyway owns the schema
+    properties:
+      hibernate.jdbc.time_zone: Africa/Dar_es_Salaam
+  flyway:
+    enabled: true
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+
+app:
+  time-zone: Africa/Dar_es_Salaam
+  demo-data: ${DEMO_DATA:true}              # fictional customers and bills on an empty database
+  users:
+    maker-password: ${MAKER_PASSWORD:maker123}
+    checker-password: ${CHECKER_PASSWORD:checker123}
+  gepg:
+    callback-token: ${GEPG_CALLBACK_TOKEN:change-me-in-production}
+    simulation-enabled: ${GEPG_SIMULATION:true}   # set false in production

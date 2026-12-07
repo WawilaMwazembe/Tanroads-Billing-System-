@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TANROADS Revenue Billing System – Prototype</title>
+<style>
+:root{
+  --blue:#0072BB;        /* French blue (logo) */
+  --blue-dark:#08467A;
+  --blue-tint:#E3F0F9;
+  --green:#3A8D2B;       /* Leaf green (logo) */
+  --green-dark:#2B6E1F;
+  --green-tint:#E6F3E2;
+  --ink:#161A1D;         /* Black (logo) */
+  --muted:#5B6670;
+  --line:#D5DDE5;
+  --bg:#EEF2F6;          /* Light blue-grey (logo) */
+  --card:#FFFFFF;
+  --amber:#B7791F; --amber-tint:#FDF3E1;
+  --red:#C0392B; --red-tint:#FBE9E7;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45}
+button,input,select{font:inherit}
+.proto{background:var(--ink);color:#fff;text-align:center;font-size:12px;padding:5px 10px;letter-spacing:.02em}
+.proto b{color:#9fd88f}
+header.top{display:flex;align-items:center;gap:16px;background:var(--blue-dark);color:#fff;padding:0 20px;height:60px;border-bottom:4px solid var(--green)}
+.mark{display:flex;align-items:center;gap:10px}
+.mark .road{width:34px;height:34px;border-radius:8px;background:var(--green);position:relative;overflow:hidden}
+.mark .road:before{content:"";position:absolute;left:12px;top:-4px;width:10px;height:44px;background:var(--blue);transform:skewX(-14deg)}
+.mark .road:after{content:"";position:absolute;left:16px;top:2px;width:2px;height:32px;background:repeating-linear-gradient(#fff 0 5px,transparent 5px 9px);transform:skewX(-14deg)}
+.mark .name{font-weight:700;font-size:18px;letter-spacing:.04em}
+.mark .sub{font-size:12px;opacity:.85;margin-top:-2px}
+.top .spacer{flex:1}
+.top .date{font-size:12px;opacity:.85}
+.role{display:flex;align-items:center;gap:8px;font-size:12px;white-space:nowrap}
+.role select{background:#fff;color:var(--ink);border:0;border-radius:6px;padding:5px 8px}
+.layout{display:flex;min-height:calc(100vh - 87px)}
+nav.side{width:220px;background:#fff;border-right:1px solid var(--line);padding:14px 10px;flex-shrink:0}
+nav.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;cursor:pointer;margin-bottom:2px}
+nav.side a:hover{background:var(--bg)}
+nav.side a.on{background:var(--blue-tint);color:var(--blue-dark);font-weight:600;box-shadow:inset 3px 0 0 var(--blue)}
+nav.side .ico{width:18px;text-align:center;opacity:.8}
+nav.side .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 12px 6px}
+nav.side .badge{margin-left:auto;background:var(--amber);color:#fff;border-radius:10px;font-size:11px;padding:0 7px}
+main{flex:1;padding:22px 26px;max-width:1280px}
+h1{font-size:22px;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 18px}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;border-top:4px solid var(--blue)}
+.kpi.g{border-top-color:var(--green)} .kpi.a{border-top-color:var(--amber)} .kpi.r{border-top-color:var(--red)}
+.kpi .l{font-size:12px;color:var(--muted)} .kpi .v{font-size:21px;font-weight:700;margin-top:4px} .kpi .s{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:8px 10px;background:#F7F9FB}
+td{border-bottom:1px solid #EDF1F4;padding:8px 10px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer} tr.click:hover td{background:#F5F9FD}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--bg);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.pill{display:inline-block;border-radius:20px;font-size:11.5px;font-weight:600;padding:2px 9px;white-space:nowrap}
+.p-paid,.p-active,.p-approved,.p-reconciled{background:var(--green-tint);color:var(--green-dark)}
+.p-issued,.p-draft{background:var(--blue-tint);color:var(--blue-dark)}
+.p-overdue,.p-retired{background:var(--red-tint);color:var(--red)}
+.p-pending,.p-suspended,.p-part-paid,.p-unmatched{background:var(--amber-tint);color:var(--amber)}
+.btn{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:7px;padding:7px 14px;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--blue-dark)}
+.btn.g{background:var(--green);border-color:var(--green)} .btn.g:hover{background:var(--green-dark)}
+.btn.o{background:#fff;color:var(--blue-dark);border-color:var(--line)} .btn.o:hover{border-color:var(--blue)}
+.btn.sm{padding:4px 10px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+input,select{width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:#fff;color:var(--ink)}
+input:focus,select:focus,.btn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.fg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 14px}
+.fg .w2{grid-column:span 2} .fg .w4{grid-column:span 4}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.split{display:grid;grid-template-columns:260px 1fr;gap:16px}
+.srclist a{display:block;padding:10px 12px;border-radius:8px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
+.srclist a:hover{background:var(--bg)}
+.srclist a.on{border-color:var(--blue);background:var(--blue-tint)}
+.srclist .c{font-weight:700;color:var(--blue-dark);margin-right:6px}
+.srclist .k{float:right;font-size:12px;color:var(--muted)}
+.bar{display:grid;grid-template-columns:170px 1fr 120px;align-items:center;gap:10px;margin:9px 0}
+.bar .t{height:22px;background:var(--bg);border-radius:5px;position:relative;overflow:hidden}
+.bar .b1{position:absolute;left:0;top:0;bottom:0;background:#B9D7EC;border-radius:5px}
+.bar .b2{position:absolute;left:0;top:5px;bottom:5px;background:var(--green);border-radius:4px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.cn{font-family:ui-monospace,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:.06em;color:var(--blue-dark)}
+.billhead{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 18px;margin-top:14px}
+.meta div span{display:block;font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;cursor:pointer;font-size:12.5px}
+.tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.drawer{background:#F7FAFC;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);border-left:4px solid var(--green);opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;max-width:380px}
+.toast.show{opacity:1;transform:none}
+.empty{color:var(--muted);text-align:center;padding:20px}
+.tot td{font-weight:700;border-top:2px solid var(--line)}
+.note{background:var(--blue-tint);border-left:4px solid var(--blue);padding:9px 12px;border-radius:6px;font-size:13px;margin-bottom:14px}
+.warn{background:var(--amber-tint);border-left-color:var(--amber)}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}.fg{grid-template-columns:1fr 1fr}nav.side{width:64px}nav.side a span.t,nav.side .grp,nav.side .badge{display:none}.meta{grid-template-columns:1fr 1fr}}
+@media print{.proto,header.top,nav.side,.actions,.noprint{display:none!important}main{padding:0}.card{border:0}}
+</style>
+</head>
+<body>
+<div class="proto">PROTOTYPE · sample data and illustrative rates only · not an official TANROADS system · <b>no real payments are processed</b></div>
+<header class="top">
+  <div class="mark"><div class="road" aria-hidden="true"></div><div><div class="name">TANROADS</div><div class="sub">Revenue Billing System</div></div></div>
+  <div class="spacer"></div>
+  <div class="date" id="sysdate"></div>
+  <div class="role"><label for="role" style="color:#fff;margin:0">Acting as</label>
+    <select id="role" onchange="setRole(this.value)">
+      <option value="maker">Revenue Officer (maker) – A. Mushi</option>
+      <option value="checker">Director of Finance (checker) – R. Kweka</option>
+    </select></div>
+</header>
+<div class="layout">
+  <nav class="side" id="nav"></nav>
+  <main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const TODAY='2026-12-07', FY_START='2026-07-01';
+const fmt=n=>'TZS '+Math.round(n).toLocaleString('en-US');
+const num=n=>Math.round(n).toLocaleString('en-US');
+const addDays=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const daysBetween=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dmy=d=>{const [y,m,dd]=d.split('-');return dd+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+y};
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+
+/* ---------- catalogue: sources and sub-sources ---------- */
+const S=(code,name,unit,freq,due,fund,rates,extra={})=>({code,name,unit,freq,due,fund,status:'Active',
+  gfs:'1422'+String(140+Math.abs(hash(code))%800).padStart(4,'0'),gepg:'TRD-'+code.replace('-',''),
+  tariffs:[{ver:1,gn:'GN No. 000 of 2026 (sample)',from:'2026-07-01',to:null,status:'Approved',by:'R. Kweka',rates:rates.map(([cls,rate])=>({cls,rate}))}],...extra});
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return h}
+const OWN='TANROADS own-source', RF='Roads Fund';
+const sources=[
+ {code:'RR',name:'Road reserve use',subs:[
+  S('RR-01','Billboard and advertisement','m² per year','Annual',30,OWN,[['Urban prime',60000],['Urban',40000],['Peri-urban',25000],['Rural',12000]]),
+  S('RR-02','Utility wayleave, along the road','metre per year','Annual',30,OWN,[['Urban',1500],['Rural',800]]),
+  S('RR-03','Utility road crossing','per crossing','One-off',30,OWN,[['Trunk road',500000],['Regional road',300000]]),
+  S('RR-04','Road cutting reinstatement deposit','m² of cut','One-off',14,OWN,[['Paved surface',120000],['Gravel surface',40000]],{refundable:true}),
+  S('RR-05','Access and junction permit','per access point','One-off',30,OWN,[['Commercial / filling station',1500000],['Residential',200000]]),
+  S('RR-06','Temporary occupation','m² × days','Per occupation',14,OWN,[['Urban',1000],['Rural',500]]),
+  S('RR-07','Permit application and inspection fee','per application','One-off',7,OWN,[['Standard',100000]]),
+  S('RR-08','Encroachment penalty and removal cost','TZS assessed','Per case',30,OWN,[['Assessed amount',1]])]},
+ {code:'AL',name:'Axle load control',subs:[
+  S('AL-01','Overload fee','kg over limit','Per weighing',14,RF,[['Axle overload',250],['Gross mass overload',300]]),
+  S('AL-02','Abnormal and special load permit','per permit','Per trip',7,RF,[['Abnormal load',500000],['Super load',2000000]]),
+  S('AL-03','Late payment penalty on overload fee','% of unpaid fee','Monthly',14,RF,[['Per month overdue',2]],{system:true})]},
+ {code:'MT',name:'Materials testing',subs:[
+  S('MT-01','Laboratory soil and gravel tests','per test per sample','Per request',14,OWN,[['CBR',120000],['Grading',45000],['Atterberg limits',40000],['Compaction (MDD/OMC)',80000]]),
+  S('MT-02','Aggregate and asphalt tests','per test per sample','Per request',14,OWN,[['Los Angeles abrasion',90000],['Aggregate crushing value',70000],['Marshall test',250000],['Bitumen extraction',150000]]),
+  S('MT-03','Concrete tests','per cube or core','Per request',14,OWN,[['Cube crushing',15000],['Core test',60000]]),
+  S('MT-04','Field tests (DCP, density, coring)','per test point','Per request',14,OWN,[['DCP',30000],['Field density',40000],['Coring',80000]]),
+  S('MT-05','Mix design','per design','Per request',14,OWN,[['Concrete mix',800000],['Asphalt mix',1500000]]),
+  S('MT-06','Mobilisation and field trip','per trip / per km','Per request',14,OWN,[['Per trip',200000],['Per km',2500]])]},
+ {code:'MX',name:'Material extraction',subs:[
+  S('MX-01','Gravel from borrow pits','m³','Monthly',30,OWN,[['Gravel',2000]]),
+  S('MX-02','Sand','m³','Monthly',30,OWN,[['Sand',2500]]),
+  S('MX-03','Aggregate and quarry stone','m³','Monthly',30,OWN,[['Aggregate',4000]])]},
+ {code:'DR',name:'Damage recovery',subs:[
+  S('DR-01','Damage to road furniture','TZS assessed','Per incident',30,OWN,[['Assessed amount',1]]),
+  S('DR-02','Damage to pavement or structures','TZS assessed','Per incident',30,OWN,[['Assessed amount',1]])]},
+ {code:'OT',name:'Other fees',subs:[
+  S('OT-01','Tender documents','per set','Per sale',0,OWN,[['Works tender',300000],['Services tender',100000]]),
+  S('OT-02','Design and drawing review','per submission','Per request',14,OWN,[['Standard review',500000]]),
+  S('OT-03','Survey data, maps and reports','per item','Per request',7,OWN,[['Per item',50000]]),
+  S('OT-04','Tolls, where TANROADS collects','per passage','Per passage',0,RF,[['Light vehicle',1500],['Heavy vehicle',5000]],{status:'Suspended'})]}
+];
+const allSubs=()=>sources.flatMap(s=>s.subs.map(x=>Object.assign(x,{src:s.code})));
+const subBy=c=>allSubs().find(x=>x.code===c);
+const srcName=c=>sources.find(s=>s.code===c).name;
+const tariffOn=(sub,date)=>sub.tariffs.filter(t=>t.status==='Approved'&&t.from<=date&&(!t.to||t.to>=date)).at(-1);
+
+/* ---------- customers, bills, payments (sample) ---------- */
+const customers=[
+ {id:'C001',name:'Kilimo Outdoor Media Ltd',tin:'100-234-511',type:'Company',region:'Dar es Salaam',phone:'+255 754 000 101'},
+ {id:'C002',name:'Pwani Fibre Networks Ltd',tin:'112-908-332',type:'Company',region:'Pwani',phone:'+255 754 000 102'},
+ {id:'C003',name:'Mzizima Haulage Co.',tin:'109-445-871',type:'Company',region:'Dar es Salaam',phone:'+255 754 000 103'},
+ {id:'C004',name:'Ruvuma Builders Ltd',tin:'121-660-219',type:'Company',region:'Ruvuma',phone:'+255 754 000 104'},
+ {id:'C005',name:'Lake Zone Contractors Ltd',tin:'118-302-774',type:'Company',region:'Mwanza',phone:'+255 754 000 105'},
+ {id:'C006',name:'Juma Hassan',tin:'135-019-650',type:'Individual',region:'Morogoro',phone:'+255 754 000 106'},
+ {id:'C007',name:'Kusini Petroleum Ltd',tin:'127-551-093',type:'Company',region:'Mtwara',phone:'+255 754 000 107'}];
+const cust=id=>customers.find(c=>c.id===id);
+let billSeq=1040, cnSeq=991230045210, rcSeq=88412;
+const bills=[], payments=[];
+function mkBill(customer,date,lines,item){
+  const id='TRB-2026-'+String(++billSeq).padStart(5,'0');
+  const due=Math.max(...lines.map(l=>subBy(l.sub).due));
+  const b={id,cn:String(++cnSeq),customer,date,due:addDays(date,due),item,lines:lines.map(l=>{const sub=subBy(l.sub),t=tariffOn(sub,date);const rate=t.rates.find(r=>r.cls===l.cls).rate;return{...l,ver:t.ver,gn:t.gn,rate,amount:rate*l.qty}}),reminders:[]};
+  bills.push(b);return b}
+function pay(b,date,channel,amount){payments.push({rc:'GPG'+(++rcSeq),cn:b.cn,bill:b.id,amount:amount??total(b)-paid(b),date,channel,recon:date<addDays(TODAY,-1)?'Reconciled':'Unmatched'})}
+const total=b=>b.lines.reduce((a,l)=>a+l.amount,0);
+const paid=b=>payments.filter(p=>p.bill===b.id).reduce((a,p)=>a+p.amount,0);
+const bal=b=>total(b)-paid(b);
+function status(b){if(b.cancelled)return'Cancelled';const p=paid(b),t=total(b);if(p>=t)return'Paid';if(b.due<TODAY)return'Overdue';if(p>0)return'Part-paid';return'Issued'}
+// seed
+(function seed(){
+ let b;
+ b=mkBill('C001','2026-07-05',[{sub:'RR-01',cls:'Urban prime',qty:72,desc:'Billboard BB-DSM-0142, Morogoro Rd km 4+200, 2 faces × 36 m²'}],'Permit RR/DSM/2026/0142');pay(b,'2026-07-20','Bank (CRDB)');
+ b=mkBill('C002','2026-08-12',[{sub:'RR-02',cls:'Rural',qty:18500,desc:'Fibre duct Chalinze–Segera, LHS, 18.5 km'},{sub:'RR-03',cls:'Trunk road',qty:3,desc:'Road crossings at km 12+100, 33+450, 61+020'}],'Wayleave WL/PWN/2026/0031');pay(b,'2026-09-02','Bank (NMB)');
+ b=mkBill('C003','2026-10-14',[{sub:'AL-01',cls:'Axle overload',qty:3400,desc:'T 512 DKL, Vigwaza weighbridge, ticket VGZ-77812'}],'Weighbridge ticket VGZ-77812');
+ b=mkBill('C003','2026-11-22',[{sub:'AL-01',cls:'Gross mass overload',qty:5200,desc:'T 309 EFA, Mikese weighbridge, ticket MKS-40177'}],'Weighbridge ticket MKS-40177');
+ b=mkBill('C005','2026-09-18',[{sub:'MT-01',cls:'CBR',qty:12,desc:'12 samples, Usagara–Kisesa road'},{sub:'MT-01',cls:'Grading',qty:12,desc:'12 samples'},{sub:'MT-06',cls:'Per trip',qty:2,desc:'Field trips'}],'Lab request CML-MZA-2026-0418');pay(b,'2026-10-01','Mobile money (M-Pesa)');
+ b=mkBill('C004','2026-11-03',[{sub:'MX-01',cls:'Gravel',qty:4200,desc:'Borrow pit BP-RV-07, October 2026 return'}],'Extraction permit EX/RVM/2026/007');pay(b,'2026-11-20','Bank (NBC)',4200000);
+ b=mkBill('C007','2026-11-28',[{sub:'RR-05',cls:'Commercial / filling station',qty:1,desc:'Filling station access, Mtwara–Masasi Rd km 22+650'},{sub:'RR-07',cls:'Standard',qty:1,desc:'Application and inspection'}],'Permit RR/MTW/2026/0019');
+ b=mkBill('C006','2026-09-30',[{sub:'RR-08',cls:'Assessed amount',qty:850000,desc:'Kiosk in road reserve, Morogoro–Dodoma Rd km 8+300, removal cost'}],'Inspection INS/MRG/2026/112');
+ b=mkBill('C002','2026-12-01',[{sub:'RR-04',cls:'Paved surface',qty:46,desc:'Road cuts for duct crossings, Bagamoyo Rd'}],'Works permit WP/DSM/2026/0277');
+ b=mkBill('C005','2026-12-04',[{sub:'OT-02',cls:'Standard review',qty:1,desc:'Access road drawings review'}],'Submission DR/MZA/2026/044');
+ b=mkBill('C001','2026-08-20',[{sub:'RR-01',cls:'Urban',qty:48,desc:'Billboard BB-DSM-0207, Bagamoyo Rd km 9+800'}],'Permit RR/DSM/2026/0207');pay(b,'2026-09-15','Bank (CRDB)');
+ b=mkBill('C004','2026-10-02',[{sub:'DR-01',cls:'Assessed amount',qty:6400000,desc:'Guardrail damage, Songea–Njombe Rd km 41+100 (incident 2026-09-21)'}],'Incident DR/RVM/2026/015');pay(b,'2026-11-10','Bank (NMB)',3000000);
+ b=mkBill('C003','2026-08-09',[{sub:'AL-02',cls:'Abnormal load',qty:1,desc:'Transformer, Dar es Salaam–Morogoro, 14 Aug 2026'}],'Permit ABN/2026/0388');pay(b,'2026-08-10','Bank (CRDB)');
+})();
+
+/* ---------- state ---------- */
+const st={view:'dashboard',role:'maker',src:'RR',sub:null,bill:null,filter:'All',draft:{customer:'C001',date:TODAY,item:'',lines:[]},showNewSub:false,showNewTariff:false,expand:{}};
+function setRole(r){st.role=r;render();toast(r==='checker'?'Now acting as checker: you can approve items made by others.':'Now acting as maker: you can create but not approve.')}
+function go(v,extra={}){Object.assign(st,{view:v},extra);render();window.scrollTo(0,0)}
+const pendingCount=()=>allSubs().filter(s=>s.status==='Pending approval').length+allSubs().reduce((a,s)=>a+s.tariffs.filter(t=>t.status==='Pending approval').length,0);
+
+/* ---------- nav ---------- */
+function nav(){
+  const items=[['dashboard','▦','Dashboard'],['sources','☰','Revenue sources'],['newbill','＋','Create bill'],['bills','▤','Bills'],['payments','₸','Payments'],['reports','▥','Reports']];
+  const p=pendingCount();
+  document.getElementById('nav').innerHTML='<div class="grp">Billing</div>'+items.map(([v,i,t])=>`<a class="${st.view===v||(v==='bills'&&st.view==='bill')?'on':''}" onclick="go('${v}')"><span class="ico">${i}</span><span class="t">${t}</span>${v==='sources'&&p?`<span class="badge" title="Pending approval">${p}</span>`:''}</a>`).join('');
+  document.getElementById('sysdate').textContent='System date: '+dmy(TODAY);
+}
+
+/* ---------- views ---------- */
+const pill=s=>`<span class="pill p-${s.toLowerCase().replace(/\s.*/,'')}">${s}</span>`;
+function inFY(d){return d>=FY_START&&d<=TODAY}
+
+function vDashboard(){
+  const fyBills=bills.filter(b=>inFY(b.date)&&!b.cancelled);
+  const billed=fyBills.reduce((a,b)=>a+total(b),0);
+  const coll=payments.filter(p=>inFY(p.date)).reduce((a,p)=>a+p.amount,0);
+  const out=bills.filter(b=>!b.cancelled).reduce((a,b)=>a+Math.max(0,bal(b)),0);
+  const od=bills.filter(b=>status(b)==='Overdue');
+  const bySrc=sources.map(s=>{let bl=0,cl=0;bills.filter(b=>!b.cancelled).forEach(b=>{const t=total(b),p=paid(b);b.lines.forEach(l=>{if(subBy(l.sub).src===s.code){bl+=l.amount;cl+=t?l.amount*p/t:0}})});return{s,bl,cl}}).sort((a,b)=>b.bl-a.bl);
+  const max=Math.max(...bySrc.map(x=>x.bl),1);
+  const recent=[...payments].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
+  return `<h1>Revenue dashboard</h1><p class="lead">Financial year 2026/27 to date (1 Jul – ${dmy(TODAY)}), all regions.</p>
+  <div class="kpis">
+   <div class="kpi g"><div class="l">Collected</div><div class="v">${fmt(coll)}</div><div class="s">${payments.filter(p=>inFY(p.date)).length} GePG payments</div></div>
+   <div class="kpi"><div class="l">Billed</div><div class="v">${fmt(billed)}</div><div class="s">${fyBills.length} bills issued</div></div>
+   <div class="kpi a"><div class="l">Outstanding</div><div class="v">${fmt(out)}</div><div class="s">${billed?Math.round(coll/billed*100):0}% of billed collected</div></div>
+   <div class="kpi r"><div class="l">Overdue bills</div><div class="v">${od.length}</div><div class="s">${fmt(od.reduce((a,b)=>a+bal(b),0))}</div></div>
+  </div>
+  <div class="row"><div class="card" style="flex:1.4;min-width:420px"><h2>Billed and collected by revenue source</h2>
+   <div class="legend"><span><i style="background:#B9D7EC"></i>Billed</span><span><i style="background:var(--green)"></i>Collected</span></div>
+   ${bySrc.map(x=>`<div class="bar"><div><span class="code">${x.s.code}</span> ${x.s.name}</div><div class="t"><div class="b1" style="width:${x.bl/max*100}%"></div><div class="b2" style="width:${x.cl/max*100}%"></div></div><div class="n" style="text-align:right;font-size:12.5px">${num(x.cl)}<br><span style="color:var(--muted)">of ${num(x.bl)}</span></div></div>`).join('')}
+  </div>
+  <div class="card" style="flex:1;min-width:320px"><h2>Latest GePG payments</h2><table><tr><th>Receipt</th><th>Bill</th><th class="n">Amount</th></tr>
+   ${recent.map(p=>`<tr class="click" onclick="go('bill',{bill:'${p.bill}'})"><td>${p.rc}<div class="hint">${dmy(p.date)} · ${p.channel}</div></td><td>${p.bill}</td><td class="n">${num(p.amount)}</td></tr>`).join('')}</table></div></div>
+  <div class="card"><h2>Overdue bills needing action</h2>${billTable(od)}</div>`;
+}
+
+function billTable(list){
+  if(!list.length)return'<div class="empty">No bills.</div>';
+  return `<table><tr><th>Bill no.</th><th>Control no.</th><th>Customer</th><th>Sub-sources</th><th>Bill date</th><th>Due</th><th class="n">Amount</th><th class="n">Balance</th><th>Status</th></tr>
+  ${list.map(b=>`<tr class="click" onclick="go('bill',{bill:'${b.id}'})"><td><b>${b.id}</b></td><td><span class="code">${b.cn}</span></td><td>${esc(cust(b.customer).name)}</td><td>${[...new Set(b.lines.map(l=>l.sub))].map(c=>`<span class="code">${c}</span>`).join(' ')}</td><td>${dmy(b.date)}</td><td>${dmy(b.due)}</td><td class="n">${num(total(b))}</td><td class="n">${num(Math.max(0,bal(b)))}</td><td>${pill(status(b))}</td></tr>`).join('')}</table>`;
+}
+
+function vSources(){
+  const s=sources.find(x=>x.code===st.src);
+  const sub=st.sub&&subBy(st.sub);
+  return `<h1>Revenue sources and sub-sources</h1><p class="lead">Every bill line must use an active sub-source with a tariff in force. Changes need a second approver.</p>
+  ${pendingCount()?`<div class="note warn">${pendingCount()} item(s) waiting for approval. ${st.role==='maker'?'Switch "Acting as" to the checker to approve.':'Open the sub-source to approve.'}</div>`:''}
+  <div class="split"><div class="card srclist"><h2>Sources</h2>
+   ${sources.map(x=>`<a class="${x.code===st.src?'on':''}" onclick="st.src='${x.code}';st.sub=null;st.showNewSub=false;render()"><span class="c">${x.code}</span>${x.name}<span class="k">${x.subs.length}</span></a>`).join('')}
+  </div><div>
+  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0"><span class="code">${s.code}</span> ${s.name}</h2><button class="btn sm" onclick="st.showNewSub=!st.showNewSub;render()">${st.showNewSub?'Close':'＋ New sub-source'}</button></div>
+   ${st.showNewSub?newSubForm(s):''}
+   <table><tr><th>Code</th><th>Sub-source</th><th>Billing unit</th><th>Frequency</th><th>GFS code</th><th>GePG code</th><th>Fund</th><th>Status</th></tr>
+   ${s.subs.map(x=>`<tr class="click" onclick="st.sub='${x.code}';st.showNewTariff=false;render()" ${x.code===st.sub?'style="background:#F5F9FD"':''}><td><span class="code">${x.code}</span></td><td>${esc(x.name)}${x.system?'<div class="hint">System-generated</div>':''}</td><td>${esc(x.unit)}</td><td>${x.freq}</td><td>${x.gfs}</td><td>${x.gepg}</td><td>${x.fund===RF?'Roads Fund':'Own-source'}</td><td>${pill(x.status)}</td></tr>`).join('')}</table>
+  </div>
+  ${sub?subDetail(sub):'<div class="card empty">Select a sub-source to see its tariff versions.</div>'}
+  </div></div>`;
+}
+function newSubForm(s){
+  const next=s.code+'-'+String(s.subs.length+1).padStart(2,'0');
+  return `<div class="drawer" style="margin:0 0 14px"><h2>New sub-source <span class="code">${next}</span></h2><div class="fg">
+   <div class="w2"><label>Name</label><input id="ns-name" placeholder="e.g. Digital billboard"></div>
+   <div><label>Billing unit</label><input id="ns-unit" placeholder="e.g. m² per year"></div>
+   <div><label>Frequency</label><select id="ns-freq"><option>Annual</option><option>One-off</option><option>Monthly</option><option>Per request</option><option>Per case</option></select></div>
+   <div class="w2"><label>Legal basis (Act / Regulation / GN)</label><input id="ns-gn" placeholder="e.g. GN No. 123 of 2026"></div>
+   <div><label>Rate class</label><input id="ns-cls" placeholder="e.g. Urban"></div>
+   <div><label>Unit rate (TZS)</label><input id="ns-rate" type="number" min="0" placeholder="0"></div>
+   <div><label>Due days</label><input id="ns-due" type="number" value="30"></div>
+   <div><label>Fund</label><select id="ns-fund"><option>${OWN}</option><option>${RF}</option></select></div>
+   <div class="w2" style="align-self:end"><button class="btn" onclick="createSub('${s.code}','${next}')">Submit for approval</button></div></div>
+   <div class="hint">GFS and GePG codes are assigned by Finance on approval in the full system; the prototype generates sample codes.</div></div>`;
+}
+function createSub(src,code){
+  const v=id=>document.getElementById(id).value.trim();
+  if(!v('ns-name')||!v('ns-unit')||!v('ns-cls')||!(+v('ns-rate')>0)||!v('ns-gn')){toast('Fill name, unit, legal basis, rate class and a rate above zero.');return}
+  const sub=S(code,v('ns-name'),v('ns-unit'),v('ns-freq'),+v('ns-due')||30,v('ns-fund'),[[v('ns-cls'),+v('ns-rate')]]);
+  sub.status='Pending approval';sub.maker=st.role;sub.tariffs[0].status='Pending approval';sub.tariffs[0].gn=v('ns-gn');sub.tariffs[0].from=TODAY;sub.tariffs[0].by=null;
+  sources.find(s=>s.code===src).subs.push(sub);st.showNewSub=false;st.sub=code;render();toast(code+' submitted. It cannot be billed until a checker approves it.');
+}
+function subDetail(x){
+  const canApprove=st.role==='checker';
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0 0 4px"><span class="code">${x.code}</span> ${esc(x.name)} ${pill(x.status)}</h2>
+   <div class="hint">Unit: ${esc(x.unit)} · ${x.freq} · due in ${x.due} days · ${x.fund}${x.refundable?' · refundable deposit':''}</div></div>
+   <div class="actions">
+    ${x.status==='Pending approval'?`<button class="btn g sm" ${canApprove?'':'disabled title="Maker cannot approve own entry"'} onclick="approveSub('${x.code}')">Approve sub-source</button>`:''}
+    ${x.status==='Active'?`<button class="btn o sm" onclick="setSubStatus('${x.code}','Suspended')">Suspend</button>`:''}
+    ${x.status==='Suspended'?`<button class="btn o sm" onclick="setSubStatus('${x.code}','Active')">Reactivate</button>`:''}
+    ${x.status!=='Retired'&&x.status!=='Pending approval'?`<button class="btn o sm" onclick="setSubStatus('${x.code}','Retired')">Retire</button>`:''}
+    <button class="btn sm" onclick="st.showNewTariff=!st.showNewTariff;render()">＋ New tariff version</button></div></div>
+   ${st.showNewTariff?newTariffForm(x):''}
+   <h2 style="margin-top:16px">Tariff versions</h2>
+   <table><tr><th>Version</th><th>Legal basis</th><th>Effective from</th><th>Effective to</th><th>Rates (TZS per ${esc(x.unit)})</th><th>Status</th><th></th></tr>
+   ${[...x.tariffs].reverse().map(t=>`<tr><td>v${t.ver}</td><td>${esc(t.gn)}</td><td>${dmy(t.from)}</td><td>${t.to?dmy(t.to):'—'}</td><td>${t.rates.map(r=>`${esc(r.cls)}: <b>${x.unit.includes('%')?r.rate+'%':num(r.rate)}</b>`).join('<br>')}</td><td>${pill(t.status)}${t.by?`<div class="hint">by ${t.by}</div>`:''}</td><td>${t.status==='Pending approval'&&x.status!=='Pending approval'?`<button class="btn g sm" ${canApprove?'':'disabled title="Maker cannot approve own entry"'} onclick="approveTariff('${x.code}',${t.ver})">Approve</button>`:''}</td></tr>`).join('')}</table>
+   <div class="hint" style="margin-top:8px">Rates are never edited in place. A new version closes the previous one the day before it starts, so old bills keep the rate they were charged.</div></div>`;
+}
+function newTariffForm(x){
+  const cur=tariffOn(x,TODAY)||x.tariffs.at(-1);
+  return `<div class="drawer"><h2>New tariff version v${x.tariffs.length+1}</h2><div class="fg">
+   <div class="w2"><label>Legal basis (GN reference)</label><input id="nt-gn" placeholder="e.g. GN No. 456 of 2027"></div>
+   <div><label>Effective from</label><input id="nt-from" type="date" value="2027-01-01" min="${addDays(TODAY,1)}"></div><div></div>
+   ${cur.rates.map((r,i)=>`<div><label>${esc(r.cls)} (now ${num(r.rate)})</label><input id="nt-r${i}" type="number" min="0" value="${r.rate}"></div>`).join('')}
+   <div class="w4"><button class="btn" onclick="createTariff('${x.code}')">Submit for approval</button></div></div></div>`;
+}
+function createTariff(code){
+  const x=subBy(code),cur=tariffOn(x,TODAY)||x.tariffs.at(-1);
+  const gn=document.getElementById('nt-gn').value.trim(),from=document.getElementById('nt-from').value;
+  if(!gn||!from||from<=TODAY){toast('Enter the GN reference and a future effective date.');return}
+  x.tariffs.push({ver:x.tariffs.length+1,gn,from,to:null,status:'Pending approval',by:null,rates:cur.rates.map((r,i)=>({cls:r.cls,rate:+document.getElementById('nt-r'+i).value||0}))});
+  st.showNewTariff=false;render();toast('Tariff v'+x.tariffs.length+' submitted for approval.');
+}
+function approveTariff(code,ver){
+  const x=subBy(code),t=x.tariffs.find(t=>t.ver===ver);
+  x.tariffs.filter(o=>o.status==='Approved'&&!o.to&&o.from<t.from).forEach(o=>o.to=addDays(t.from,-1));
+  t.status='Approved';t.by='R. Kweka';render();toast(`${code} v${ver} approved; previous version closes ${dmy(addDays(t.from,-1))}.`);
+}
+function approveSub(code){const x=subBy(code);x.status='Active';x.tariffs.forEach(t=>{if(t.status==='Pending approval'){t.status='Approved';t.by='R. Kweka'}});render();toast(code+' approved and active. It is now available in Create bill.')}
+function setSubStatus(code,s){subBy(code).status=s;render();toast(code+' is now '+s+'.')}
+
+function vNewBill(){
+  const d=st.draft;
+  const srcSel=d.src||'RR';
+  const subs=sources.find(s=>s.code===srcSel).subs.filter(x=>x.status==='Active'&&!x.system);
+  const subCode=d.sub&&subs.find(x=>x.code===d.sub)?d.sub:subs[0]?.code;
+  const sub=subCode&&subBy(subCode),t=sub&&tariffOn(sub,d.date);
+  const cls=t&&(t.rates.find(r=>r.cls===d.cls)?d.cls:t.rates[0].cls);
+  const rate=t&&t.rates.find(r=>r.cls===cls).rate;
+  const tot=d.lines.reduce((a,l)=>a+l.amount,0);
+  return `<h1>Create bill</h1><p class="lead">Pick the sub-source, enter the measured quantity, and the system prices it from the tariff in force. Officers cannot type an amount.</p>
+  <div class="card"><h2>1. Payer and chargeable item</h2><div class="fg">
+   <div class="w2"><label>Customer</label><select onchange="st.draft.customer=this.value;render()">${customers.map(c=>`<option value="${c.id}" ${c.id===d.customer?'selected':''}>${esc(c.name)} · TIN ${c.tin}</option>`).join('')}</select></div>
+   <div><label>Bill date</label><input type="date" value="${d.date}" max="${TODAY}" onchange="st.draft.date=this.value;render()"></div>
+   <div><label>Item reference</label><input value="${esc(d.item)}" placeholder="Permit, ticket or lab request no." oninput="st.draft.item=this.value"></div></div></div>
+  <div class="card"><h2>2. Bill lines</h2><div class="fg">
+   <div><label>Revenue source</label><select onchange="st.draft.src=this.value;st.draft.sub=null;st.draft.cls=null;render()">${sources.map(s=>`<option value="${s.code}" ${s.code===srcSel?'selected':''}>${s.code} · ${s.name}</option>`).join('')}</select></div>
+   <div><label>Sub-source</label><select onchange="st.draft.sub=this.value;st.draft.cls=null;render()">${subs.map(x=>`<option value="${x.code}" ${x.code===subCode?'selected':''}>${x.code} · ${esc(x.name)}</option>`).join('')||'<option>None active</option>'}</select></div>
+   <div><label>Rate class</label><select onchange="st.draft.cls=this.value;render()" ${t?'':'disabled'}>${t?t.rates.map(r=>`<option ${r.cls===cls?'selected':''}>${esc(r.cls)}</option>`).join(''):''}</select></div>
+   <div><label>Quantity (${sub?esc(sub.unit):'—'})</label><input id="qty" type="number" min="0" step="any" placeholder="0" oninput="document.getElementById('prev').textContent=this.value>0?'= ${fmt(0).slice(0,4)}'+Math.round(this.value*${rate||0}).toLocaleString('en-US'):''"></div>
+   <div class="w2"><label>Description / location (road, chainage, side)</label><input id="desc" placeholder="e.g. Morogoro Rd km 4+200 LHS"></div>
+   <div class="w2" style="align-self:end;display:flex;gap:12px;align-items:center"><button class="btn o" onclick="addLine('${subCode}','${cls?esc(cls):''}')" ${t?'':'disabled'}>Add line</button><span id="prev" style="font-weight:700"></span></div>
+  </div>
+  ${t?`<div class="hint" style="margin-top:8px">Rate: <b>${num(rate)}</b> TZS per ${esc(sub.unit)} · tariff v${t.ver} (${esc(t.gn)}) in force on ${dmy(d.date)}</div>`:sub?`<div class="note warn" style="margin-top:10px">No approved tariff in force for ${sub.code} on ${dmy(d.date)}.</div>`:''}
+  <div style="margin-top:14px">${d.lines.length?`<table><tr><th>Sub-source</th><th>Rate class</th><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th><th>Tariff</th><th></th></tr>
+   ${d.lines.map((l,i)=>`<tr><td><span class="code">${l.sub}</span></td><td>${esc(l.cls)}</td><td>${esc(l.desc)}</td><td class="n">${num(l.qty)}</td><td class="n">${num(l.rate)}</td><td class="n">${num(l.amount)}</td><td>v${l.ver}</td><td><button class="btn o sm" onclick="st.draft.lines.splice(${i},1);render()">Remove</button></td></tr>`).join('')}
+   <tr class="tot"><td colspan="5">Total</td><td class="n">${num(tot)}</td><td colspan="2"></td></tr></table>`:'<div class="empty">No lines yet.</div>'}</div></div>
+  <div class="actions"><button class="btn g" ${d.lines.length?'':'disabled'} onclick="issueBill()">Issue bill and request GePG control number</button><button class="btn o" onclick="st.draft.lines=[];render()">Clear</button></div>`;
+}
+function addLine(subCode,cls){
+  const qty=+document.getElementById('qty').value,desc=document.getElementById('desc').value.trim();
+  if(!(qty>0)){toast('Enter a quantity above zero.');return}
+  const sub=subBy(subCode),t=tariffOn(sub,st.draft.date),rate=t.rates.find(r=>r.cls===cls).rate;
+  st.draft.lines.push({sub:subCode,cls,qty,desc:desc||sub.name,ver:t.ver,gn:t.gn,rate,amount:rate*qty});st.draft.sub=subCode;st.draft.cls=cls;render();
+}
+function issueBill(){
+  const d=st.draft;
+  const b=mkBill(d.customer,d.date,d.lines.map(l=>({sub:l.sub,cls:l.cls,qty:l.qty,desc:l.desc})),d.item||'—');
+  st.draft={customer:d.customer,date:TODAY,item:'',lines:[]};go('bill',{bill:b.id});toast('Bill '+b.id+' issued. GePG control number '+b.cn+' sent to the payer by SMS.');
+}
+
+function vBills(){
+  const tabs=['All','Issued','Part-paid','Overdue','Paid','Cancelled'];
+  let list=[...bills].sort((a,b)=>b.date.localeCompare(a.date));
+  if(st.filter!=='All')list=list.filter(b=>status(b)===st.filter);
+  return `<h1>Bills</h1><p class="lead">${bills.length} bills. Click a bill to see its control number, lines and payments.</p>
+  <div class="tabs">${tabs.map(t=>`<button class="${st.filter===t?'on':''}" onclick="st.filter='${t}';render()">${t} (${t==='All'?bills.length:bills.filter(b=>status(b)===t).length})</button>`).join('')}</div>
+  <div class="card">${billTable(list)}</div>`;
+}
+function vBill(){
+  const b=bills.find(x=>x.id===st.bill);if(!b)return vBills();
+  const c=cust(b.customer),s=status(b),ps=payments.filter(p=>p.bill===b.id);
+  const isAL=b.lines.some(l=>subBy(l.sub).src==='AL');
+  const months=s==='Overdue'?Math.max(1,Math.ceil(daysBetween(b.due,TODAY)/30)):0;
+  const hasPen=b.lines.some(l=>l.sub==='AL-03');
+  return `<div class="noprint" style="margin-bottom:10px"><a style="color:var(--blue);cursor:pointer" onclick="go('bills')">← All bills</a></div>
+  <div class="card"><div class="billhead"><div><div class="hint">Bill no.</div><h1>${b.id} ${pill(s)}</h1><div class="hint" style="margin-top:8px">GePG control number</div><div class="cn">${b.cn.replace(/(\d{4})(?=\d)/g,'$1 ')}</div></div>
+   <div style="text-align:right"><div class="hint">Balance due</div><div style="font-size:26px;font-weight:700;color:${s==='Paid'?'var(--green-dark)':s==='Overdue'?'var(--red)':'var(--ink)'}">${fmt(Math.max(0,bal(b)))}</div><div class="hint">of ${fmt(total(b))}</div></div></div>
+   <div class="meta"><div><span>Customer</span>${esc(c.name)}</div><div><span>TIN</span>${c.tin}</div><div><span>Bill date</span>${dmy(b.date)}</div><div><span>Due date</span>${dmy(b.due)}</div><div><span>Chargeable item</span>${esc(b.item)}</div><div><span>Region</span>${c.region}</div><div><span>Phone</span>${c.phone}</div><div><span>Reminders sent</span>${b.reminders.length?b.reminders.map(dmy).join(', '):'None'}</div></div></div>
+  <div class="card"><h2>Bill lines</h2><table><tr><th>Sub-source</th><th>Description</th><th>Rate class</th><th class="n">Qty</th><th class="n">Rate (TZS)</th><th class="n">Amount (TZS)</th><th>Tariff</th></tr>
+   ${b.lines.map(l=>{const x=subBy(l.sub);return`<tr><td><span class="code">${l.sub}</span><div class="hint">${esc(x.name)}<br>GFS ${x.gfs} · ${x.fund===RF?'Roads Fund':'Own-source'}</div></td><td>${esc(l.desc)}</td><td>${esc(l.cls)}</td><td class="n">${num(l.qty)}<div class="hint">${esc(x.unit)}</div></td><td class="n">${l.sub==='AL-03'?l.rate+'%':num(l.rate)}</td><td class="n">${num(l.amount)}</td><td>v${l.ver}<div class="hint">${esc(l.gn)}</div></td></tr>`}).join('')}
+   <tr class="tot"><td colspan="5">Total</td><td class="n">${num(total(b))}</td><td></td></tr></table></div>
+  <div class="card"><h2>Payments (from GePG)</h2>${ps.length?`<table><tr><th>GePG receipt</th><th>Date</th><th>Channel</th><th class="n">Amount</th><th>Bank reconciliation</th></tr>${ps.map(p=>`<tr><td>${p.rc}</td><td>${dmy(p.date)}</td><td>${p.channel}</td><td class="n">${num(p.amount)}</td><td>${pill(p.recon)}</td></tr>`).join('')}</table>`:'<div class="empty">No payment received yet.</div>'}</div>
+  <div class="actions">
+   ${s!=='Paid'&&s!=='Cancelled'?`<button class="btn g" onclick="simPay('${b.id}',false)">Simulate GePG payment (full)</button><button class="btn o" onclick="simPay('${b.id}',true)">Simulate part payment (50%)</button>`:''}
+   ${s==='Overdue'?`<button class="btn o" onclick="remind('${b.id}')">Send SMS reminder</button>`:''}
+   ${s==='Overdue'&&isAL&&!hasPen?`<button class="btn o" onclick="penalty('${b.id}',${months})">Apply AL-03 late penalty (${months} month${months>1?'s':''})</button>`:''}
+   ${s==='Overdue'&&isAL?`<button class="btn o" onclick="toast('Vehicle registration flagged at all weighbridges until the bill is paid.')">Flag vehicle at weighbridges</button>`:''}
+   <button class="btn o" onclick="window.print()">Print bill</button></div>`;
+}
+function simPay(id,half){const b=bills.find(x=>x.id===id);const amt=half?Math.round(bal(b)/2):bal(b);pay(b,TODAY,'Mobile money (M-Pesa)',amt);render();toast(`GePG callback received: ${fmt(amt)} paid on ${b.cn}. ${status(b)==='Paid'?'Bill settled; permit or item can be released.':'Balance remains.'}`)}
+function remind(id){const b=bills.find(x=>x.id===id);b.reminders.push(TODAY);render();toast('SMS reminder sent to '+cust(b.customer).phone+'.')}
+function penalty(id,months){const b=bills.find(x=>x.id===id);const base=b.lines.filter(l=>subBy(l.sub).src==='AL'&&l.sub!=='AL-03').reduce((a,l)=>a+l.amount,0)-paid(b);const t=tariffOn(subBy('AL-03'),TODAY);const pct=t.rates[0].rate;
+  b.lines.push({sub:'AL-03',cls:'Per month overdue',qty:months,desc:`Late payment penalty: ${pct}% × ${months} month(s) on ${num(base)}`,ver:t.ver,gn:t.gn,rate:pct,amount:Math.round(base*pct/100*months)});render();toast('Penalty line AL-03 added. The control number amount is updated in GePG.')}
+
+function vPayments(){
+  const list=[...payments].sort((a,b)=>b.date.localeCompare(a.date));
+  const un=list.filter(p=>p.recon==='Unmatched');
+  return `<h1>Payments and reconciliation</h1><p class="lead">Payments arrive as GePG callbacks against control numbers. Each day they are matched to the bank statement.</p>
+  ${un.length?`<div class="note warn">${un.length} payment(s) not yet matched to the bank statement. <button class="btn sm g" style="margin-left:8px" onclick="payments.forEach(p=>p.recon='Reconciled');render();toast('Bank statement loaded: all payments matched.')">Load today's bank statement</button></div>`:''}
+  <div class="card"><table><tr><th>GePG receipt</th><th>Control no.</th><th>Bill</th><th>Customer</th><th>Date</th><th>Channel</th><th class="n">Amount (TZS)</th><th>Bank</th></tr>
+  ${list.map(p=>{const b=bills.find(x=>x.id===p.bill);return`<tr class="click" onclick="go('bill',{bill:'${p.bill}'})"><td>${p.rc}</td><td><span class="code">${p.cn}</span></td><td>${p.bill}</td><td>${esc(cust(b.customer).name)}</td><td>${dmy(p.date)}</td><td>${p.channel}</td><td class="n">${num(p.amount)}</td><td>${pill(p.recon)}</td></tr>`}).join('')}
+  <tr class="tot"><td colspan="6">Total</td><td class="n">${num(list.reduce((a,p)=>a+p.amount,0))}</td><td></td></tr></table></div>`;
+}
+
+function vReports(){
+  const agg={};
+  bills.filter(b=>!b.cancelled).forEach(b=>{const t=total(b),p=paid(b),age=status(b)==='Overdue'?daysBetween(b.due,TODAY):-1;
+    b.lines.forEach(l=>{const a=agg[l.sub]||(agg[l.sub]={billed:0,coll:0,b0:0,b1:0,b2:0,b3:0});const share=t?l.amount/t:0,c=p*share,o=l.amount-c;a.billed+=l.amount;a.coll+=c;
+      if(o>0.5){if(age<0||age<=30)a.b0+=o;else if(age<=90)a.b1+=o;else if(age<=180)a.b2+=o;else a.b3+=o}})});
+  const z={billed:0,coll:0,b0:0,b1:0,b2:0,b3:0};
+  const rows=sources.map(s=>{const subs=s.subs.filter(x=>agg[x.code]);const tot={...z};subs.forEach(x=>Object.keys(z).forEach(k=>tot[k]+=agg[x.code][k]));return{s,subs,tot}});
+  const g={...z};rows.forEach(r=>Object.keys(z).forEach(k=>g[k]+=r.tot[k]));
+  const cells=a=>`<td class="n">${num(a.billed)}</td><td class="n">${num(a.coll)}</td><td class="n">${a.billed?Math.round(a.coll/a.billed*100):0}%</td><td class="n">${num(a.b0)}</td><td class="n">${num(a.b1)}</td><td class="n">${num(a.b2)}</td><td class="n">${num(a.b3)}</td>`;
+  return `<h1>Revenue by source and sub-source</h1><p class="lead">Billed, collected and arrears ageing, FY 2026/27 to date. Click a source to expand its sub-sources.</p>
+  <div class="card"><table><tr><th>Source / sub-source</th><th class="n">Billed</th><th class="n">Collected</th><th class="n">Rate</th><th class="n">Current / 0–30 d</th><th class="n">31–90 d</th><th class="n">91–180 d</th><th class="n">180+ d</th></tr>
+  ${rows.map(r=>`<tr class="click" onclick="st.expand['${r.s.code}']=!st.expand['${r.s.code}'];render()" style="background:#F7F9FB"><td><b>${st.expand[r.s.code]?'▾':'▸'} <span class="code">${r.s.code}</span> ${r.s.name}</b></td>${cells(r.tot)}</tr>
+   ${st.expand[r.s.code]?r.subs.map(x=>`<tr><td style="padding-left:34px"><span class="code">${x.code}</span> ${esc(x.name)}</td>${cells(agg[x.code])}</tr>`).join('')||'<tr><td colspan="8" class="hint" style="padding-left:34px">No bills yet</td></tr>':''}`).join('')}
+  <tr class="tot"><td>All sources</td>${cells(g)}</tr></table><div class="hint" style="margin-top:8px">Amounts in TZS. Part payments are spread across a bill's lines in proportion to their amounts.</div></div>
+  <div class="card"><h2>Roads Fund remittance</h2><p class="hint" style="margin-top:-6px">Collections on sub-sources flagged to the Roads Fund.</p>
+  <table><tr><th>Sub-source</th><th class="n">Collected (TZS)</th></tr>${allSubs().filter(x=>x.fund===RF&&agg[x.code]).map(x=>`<tr><td><span class="code">${x.code}</span> ${esc(x.name)}</td><td class="n">${num(agg[x.code].coll)}</td></tr>`).join('')}</table></div>`;
+}
+
+function render(){
+  nav();
+  const v={dashboard:vDashboard,sources:vSources,newbill:vNewBill,bills:vBills,bill:vBill,payments:vPayments,reports:vReports}[st.view];
+  document.getElementById('app').innerHTML=v();
+}
+render();
+</script>
+</body>
+</html>
