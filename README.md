@@ -25,7 +25,7 @@ Every bill line belongs to a **sub-source** under a **revenue source**. The sub-
 docker compose up --build
 ```
 
-Open http://localhost:8080 and sign in:
+Open http://localhost:8081 and sign in. (Port 8080 is often taken by other software, such as the EDB PostgreSQL web server, so Docker uses 8081.)
 
 | User | Password | Role |
 | --- | --- | --- |
