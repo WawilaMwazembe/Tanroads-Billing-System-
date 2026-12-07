@@ -16,6 +16,9 @@ import tz.go.tanroads.billing.domain.Customer;
 import tz.go.tanroads.billing.domain.ReconStatus;
 import tz.go.tanroads.billing.repo.CustomerRepository;
 import tz.go.tanroads.billing.repo.PaymentRepository;
+import tz.go.tanroads.billing.repo.SourceSystemRepository;
+import tz.go.tanroads.billing.integration.IntegrationService;
+import tz.go.tanroads.billing.integration.SourceSystemService;
 import tz.go.tanroads.billing.service.BillingService;
 import tz.go.tanroads.billing.service.PaymentService;
 
@@ -34,17 +37,34 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final PaymentService paymentService;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final SourceSystemRepository sourceSystems;
+    private final SourceSystemService sourceSystemService;
+    private final IntegrationService integration;
+
+    /** Demo weighbridge credentials, documented in the README. Never use these outside a test environment. */
+    public static final String DEMO_WEIGHBRIDGE_KEY = "demo-weighbridge-key-change-me";
+    public static final String DEMO_WEBHOOK_SECRET = "demo-webhook-secret-change-me";
 
     public DemoDataSeeder(CustomerRepository customers, PaymentRepository payments, BillingService billing,
-                          PaymentService paymentService, TransactionTemplate tx, Clock clock) {
+                          PaymentService paymentService, TransactionTemplate tx, Clock clock,
+                          SourceSystemRepository sourceSystems, SourceSystemService sourceSystemService,
+                          IntegrationService integration) {
         this.customers = customers; this.payments = payments; this.billing = billing;
         this.paymentService = paymentService; this.tx = tx; this.clock = clock;
+        this.sourceSystems = sourceSystems; this.sourceSystemService = sourceSystemService;
+        this.integration = integration;
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        if (customers.count() > 0) return;
         LocalDate t = LocalDate.now(clock);
+        if (sourceSystems.count() == 0) {
+            sourceSystemService.registerWithKnownSecrets(new NewSourceSystemRequest("WBMS",
+                    "Weighbridge Management System", null, List.of("AL-01", "AL-02")),
+                    DEMO_WEIGHBRIDGE_KEY, DEMO_WEBHOOK_SECRET, "system");
+            log.warn("Demo source system WBMS registered with API key '{}'. Replace it before real use.", DEMO_WEIGHBRIDGE_KEY);
+        }
+        if (customers.count() > 0) return;
         tx.executeWithoutResult(s -> seed(t));
         log.info("Demo data loaded (fictional customers, bills and payments)");
     }
@@ -86,6 +106,12 @@ public class DemoDataSeeder implements ApplicationRunner {
         pay(b, new BigDecimal("3000000"), t.minusDays(27), "Bank (NMB)");
         b = bill(mzizima, t.minusDays(120), "Permit ABN/0388", line("AL-02", "Abnormal load", 1, "Transformer, Dar es Salaam-Morogoro"));
         pay(b, null, t.minusDays(119), "Bank (CRDB)");
+
+        // a charge that arrived from the weighbridge through the integration API
+        integration.submit("WBMS", new ChargeRequest("VGZ-2026-118204",
+                new PayerDto("109-445-871", "Mzizima Haulage Co.", "Company", "Dar es Salaam", "+255 754 000 103", null),
+                t.minusDays(2), "Weighbridge ticket VGZ-2026-118204",
+                List.of(line("AL-01", "Axle overload", 2600, "T 777 DXC, Vigwaza weighbridge, axle 3 over by 2,600 kg"))));
 
         payments.findByReconStatus(ReconStatus.UNMATCHED).stream()
                 .filter(p -> p.getPaidOn().isBefore(t.minusDays(1)))

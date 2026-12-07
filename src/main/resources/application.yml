@@ -29,3 +29,7 @@ app:
   gepg:
     callback-token: ${GEPG_CALLBACK_TOKEN:change-me-in-production}
     simulation-enabled: ${GEPG_SIMULATION:true}   # set false in production
+  integration:
+    dispatch-interval-ms: 10000       # how often pending webhooks are sent
+    max-attempts: 20                  # then the event is marked FAILED for manual retry
+    allow-http-callbacks: ${ALLOW_HTTP_CALLBACKS:false}   # https only in production

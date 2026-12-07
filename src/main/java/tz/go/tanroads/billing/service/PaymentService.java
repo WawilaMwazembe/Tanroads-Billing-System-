@@ -11,7 +11,9 @@ import tz.go.tanroads.billing.api.GepgPaymentNotice;
 import tz.go.tanroads.billing.api.PaymentDto;
 import tz.go.tanroads.billing.domain.Bill;
 import tz.go.tanroads.billing.domain.Payment;
+import tz.go.tanroads.billing.domain.IntegrationEventType;
 import tz.go.tanroads.billing.domain.ReconStatus;
+import tz.go.tanroads.billing.integration.IntegrationEventService;
 import tz.go.tanroads.billing.repo.BillRepository;
 import tz.go.tanroads.billing.repo.PaymentRepository;
 
@@ -20,10 +22,12 @@ public class PaymentService {
     private final PaymentRepository payments;
     private final BillRepository bills;
     private final AuditService audit;
+    private final IntegrationEventService events;
     private final Clock clock;
 
-    public PaymentService(PaymentRepository payments, BillRepository bills, AuditService audit, Clock clock) {
-        this.payments = payments; this.bills = bills; this.audit = audit; this.clock = clock;
+    public PaymentService(PaymentRepository payments, BillRepository bills, AuditService audit,
+                          IntegrationEventService events, Clock clock) {
+        this.payments = payments; this.bills = bills; this.audit = audit; this.events = events; this.clock = clock;
     }
 
     /** Records a GePG payment notification. Idempotent on the GePG receipt number, since GePG may resend. */
@@ -44,6 +48,7 @@ public class PaymentService {
         p.setChannel(n.channel());
         payments.save(p);
         bill.getPayments().add(p);
+        events.enqueue(bill, IntegrationEventType.PAYMENT_RECEIVED, p);   // tells the weighbridge it can release the vehicle
         audit.log(source, "PAYMENT_RECEIVED", "Bill", bill.getBillNo(), n.receiptNo() + " " + n.amount());
         return Mapper.payment(p);
     }

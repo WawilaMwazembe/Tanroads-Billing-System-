@@ -14,6 +14,7 @@ Every bill line belongs to a **sub-source** under a **revenue source**. The sub-
 - **Payments:** a GePG callback endpoint records payments and ignores repeats of the same receipt number. Partial payments are supported, and payments can be marked as reconciled with the bank.
 - **Arrears:** you can send reminders and apply the AL-03 late penalty to overdue overload bills (once per bill). Bill cancellation needs the checker role.
 - **Reports:** a dashboard for the financial year (July to June), and revenue by source and sub-source with arrears grouped by age and Roads Fund collections.
+- **Central billing hub:** external systems such as the weighbridge send charges through an API instead of calling GePG themselves. The hub prices each charge, issues the bill and control number, and sends a signed notification back when the bill is paid, updated or cancelled. Resending the same ticket returns the same bill.
 - **Audit:** every change is written to `audit_log`.
 
 ## Run it
@@ -55,6 +56,31 @@ Flyway creates the schema and catalogue on first start. With `DEMO_DATA=true` (t
 | `GEPG_CALLBACK_TOKEN` | `change-me-in-production` | Shared token for the GePG callback (prototype only) |
 | `GEPG_SIMULATION` | `true` | Allow the "simulate payment" button. Set `false` in production |
 | `PORT` | `8080` | HTTP port |
+| `ALLOW_HTTP_CALLBACKS` | `false` | Allow plain-http callback URLs for source systems (local testing only) |
+
+## Weighbridge and other source systems
+
+The weighbridge (and later other systems) bills through this hub. It does not call GePG itself.
+
+1. Finance (checker) registers the system on **Connected systems**, choosing its allowed sub-sources (AL-01, AL-02 for the weighbridge) and its https callback URL. The page shows the API key and webhook secret once.
+2. The weighbridge sends each charge with its ticket number as `externalRef`:
+
+```bash
+curl -X POST http://localhost:8080/api/integration/v1/charges \
+  -H 'X-Api-Key: demo-weighbridge-key-change-me' -H 'Content-Type: application/json' \
+  -d '{"externalRef":"VGZ-2026-200001",
+       "payer":{"tin":"109-445-871","name":"Mzizima Haulage Co.","phone":"+255 754 000 103"},
+       "itemRef":"Weighbridge ticket VGZ-2026-200001",
+       "lines":[{"subSourceCode":"AL-01","rateClass":"Axle overload","quantity":2600,"description":"T 777 DXC"}]}'
+```
+
+   The reply (`201`) carries `billNo`, `controlNumber`, `total`, `dueDate` and `status`. Sending the same `externalRef` again returns `200` with the same bill and `"duplicate": true`.
+3. `GET /api/integration/v1/charges/{externalRef}` returns the current status and payments.
+4. When the bill is paid, updated (late penalty) or cancelled, the hub POSTs a JSON event to the callback URL with the header `X-Signature: sha256=<hex HMAC-SHA256 of the raw body, keyed with the webhook secret>`. Reply with any 2xx. Failed deliveries are retried with backoff (1, 2, 4 … 60 minutes, 20 attempts) and can be retried by hand from the Connected systems page.
+
+During migration, a station may send its own calculated fee using rate class `Station-assessed fee (TZS)` with the amount as the quantity.
+
+With `DEMO_DATA=true`, a demo system `WBMS` is registered with API key `demo-weighbridge-key-change-me` and no callback URL. Never use it outside a test environment.
 
 ## Tests
 
@@ -62,7 +88,7 @@ Flyway creates the schema and catalogue on first start. With `DEMO_DATA=true` (t
 mvn test
 ```
 
-The tests start PostgreSQL with Testcontainers, so Docker must be running. They cover pricing from tariffs, idempotent GePG payments, blocked sub-sources, maker-checker approval, tariff version closing, the late penalty, role checks on the API and the callback token.
+The tests start PostgreSQL with Testcontainers, so Docker must be running. They cover pricing from tariffs, idempotent GePG payments, blocked sub-sources, maker-checker approval, tariff version closing, the late penalty, role checks on the API, the callback token, and the weighbridge integration (duplicate tickets, allowed sub-sources, API keys, payment notifications and retries).
 
 ## REST API
 
@@ -88,6 +114,13 @@ All endpoints need a signed-in session except the GePG callback. State-changing 
 | GET | `/api/payments` | any | Payments |
 | POST | `/api/payments/reconcile` | CHECKER | Mark unmatched payments as reconciled |
 | POST | `/api/gepg/callback` | token | GePG payment notification |
+| GET | `/api/source-systems` | any | Connected systems with pending and failed notifications |
+| POST | `/api/source-systems` | CHECKER | Register a system; returns its API key and webhook secret once |
+| POST | `/api/source-systems/{code}/active` | CHECKER | Enable or disable a system |
+| GET | `/api/source-systems/events` | any | Recent notifications to systems |
+| POST | `/api/source-systems/events/{id}/retry` | CHECKER | Retry a failed notification |
+| POST | `/api/integration/v1/charges` | API key | Source system sends a charge |
+| GET | `/api/integration/v1/charges/{externalRef}` | API key | Source system checks a charge |
 | GET | `/api/dashboard` | any | Financial year to date figures |
 | GET | `/api/reports/revenue` | any | Revenue by source and sub-source, arrears ageing |
 
@@ -107,11 +140,12 @@ src/main/java/tz/go/tanroads/billing
   repo/      Spring Data repositories
   service/   CatalogueService, BillingService, PaymentService, ReportService, CustomerService
   gepg/      GepgClient port and MockGepgClient
+  integration/  Source systems, charge API, notification outbox and webhook sender
   web/       REST controllers and error handling
   api/       Request and response records
   config/    Security (form login, roles, CSRF) and demo data
 src/main/resources
-  db/migration/  V1 schema, V2 catalogue (placeholder rates)
+  db/migration/  V1 schema, V2 catalogue (placeholder rates), V3 source systems and notifications
   static/        Browser client (HTML, CSS, JavaScript)
 ```
 
@@ -122,4 +156,6 @@ src/main/resources
 - [ ] Replace in-memory users with TANROADS' directory (LDAP or SSO). Add regional scoping of data.
 - [ ] Bank statement import for reconciliation, and an SMS gateway for reminders.
 - [ ] Set `GEPG_SIMULATION=false` and strong secrets. Serve over HTTPS.
-- [ ] Integrations with weighbridge software and the laboratory system.
+- [ ] Switch the weighbridge stations to the integration API (see the migration plan) and connect the laboratory system the same way.
+- [ ] Daily GePG reconciliation request (`gepgSpReconcReq`) compared against hub payments.
+- [ ] Encrypt webhook secrets at rest; route agency-to-agency calls through GovESB if e-GA requires it.

@@ -8,8 +8,8 @@ const fmt = n => 'TZS ' + num(n);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dmy = d => { if (!d) return '—'; const [y, m, dd] = d.split('-'); return dd + ' ' + MONTHS[+m - 1] + ' ' + y; };
-const LABEL = { ISSUED: 'Issued', PART_PAID: 'Part-paid', PAID: 'Paid', OVERDUE: 'Overdue', CANCELLED: 'Cancelled', ACTIVE: 'Active', PENDING_APPROVAL: 'Pending approval', SUSPENDED: 'Suspended', RETIRED: 'Retired', APPROVED: 'Approved', REJECTED: 'Rejected', DRAFT: 'Draft', UNMATCHED: 'Unmatched', RECONCILED: 'Reconciled', OWN_SOURCE: 'Own-source', ROADS_FUND: 'Roads Fund' };
-const TONE = { PAID: 'good', ACTIVE: 'good', APPROVED: 'good', RECONCILED: 'good', ISSUED: 'info', DRAFT: 'info', OVERDUE: 'bad', RETIRED: 'bad', REJECTED: 'bad', CANCELLED: 'bad', PART_PAID: 'warn', PENDING_APPROVAL: 'warn', SUSPENDED: 'warn', UNMATCHED: 'warn' };
+const LABEL = { ISSUED: 'Issued', PART_PAID: 'Part-paid', PAID: 'Paid', OVERDUE: 'Overdue', CANCELLED: 'Cancelled', ACTIVE: 'Active', PENDING_APPROVAL: 'Pending approval', SUSPENDED: 'Suspended', RETIRED: 'Retired', APPROVED: 'Approved', REJECTED: 'Rejected', DRAFT: 'Draft', UNMATCHED: 'Unmatched', RECONCILED: 'Reconciled', OWN_SOURCE: 'Own-source', ROADS_FUND: 'Roads Fund', DELIVERED: 'Delivered', FAILED: 'Failed', PENDING: 'Pending' };
+const TONE = { PAID: 'good', ACTIVE: 'good', APPROVED: 'good', RECONCILED: 'good', ISSUED: 'info', DRAFT: 'info', OVERDUE: 'bad', RETIRED: 'bad', REJECTED: 'bad', CANCELLED: 'bad', PART_PAID: 'warn', PENDING_APPROVAL: 'warn', SUSPENDED: 'warn', UNMATCHED: 'warn', DELIVERED: 'good', FAILED: 'bad', PENDING: 'warn' };
 const pill = s => `<span class="pill p-${TONE[s] || 'info'}">${LABEL[s] || esc(s)}</span>`;
 const code = c => `<span class="code">${esc(c)}</span>`;
 
@@ -59,7 +59,7 @@ function logout() { $('logoutCsrf').value = csrfToken(); $('logoutForm').submit(
 
 /* ---------- chrome ---------- */
 function chrome() {
-  const items = [['dashboard', '▦', 'Dashboard'], ['sources', '☰', 'Revenue sources'], ['newbill', '＋', 'Create bill'], ['bills', '▤', 'Bills'], ['payments', '₸', 'Payments'], ['customers', '☺', 'Customers'], ['reports', '▥', 'Reports']];
+  const items = [['dashboard', '▦', 'Dashboard'], ['sources', '☰', 'Revenue sources'], ['newbill', '＋', 'Create bill'], ['bills', '▤', 'Bills'], ['payments', '₸', 'Payments'], ['customers', '☺', 'Customers'], ['systems', '⇄', 'Connected systems'], ['reports', '▥', 'Reports']];
   const p = pendingCount();
   $('nav').innerHTML = '<div class="grp">Billing</div>' + items.map(([v, i, t]) =>
     `<a class="${st.view === v || (v === 'bills' && st.view === 'bill') ? 'on' : ''}" onclick="go('${v}')"><span class="ico">${i}</span><span class="t">${t}</span>${v === 'sources' && p ? `<span class="badge" title="Waiting for approval">${p}</span>` : ''}</a>`).join('');
@@ -71,7 +71,7 @@ function chrome() {
 function billTable(list) {
   if (!list.length) return '<div class="empty">No bills.</div>';
   return `<table><tr><th>Bill no.</th><th>Control no.</th><th>Customer</th><th>Sub-sources</th><th>Bill date</th><th>Due</th><th class="n">Amount</th><th class="n">Balance</th><th>Status</th></tr>
-  ${list.map(b => `<tr class="click" onclick="go('bill',{bill:'${esc(b.billNo)}'})"><td><b>${esc(b.billNo)}</b></td><td>${code(b.controlNumber)}</td><td>${esc(b.customerName)}</td><td>${b.subSourceCodes.map(code).join(' ')}</td><td>${dmy(b.billDate)}</td><td>${dmy(b.dueDate)}</td><td class="n">${num(b.total)}</td><td class="n">${num(b.balance)}</td><td>${pill(b.status)}</td></tr>`).join('')}</table>`;
+  ${list.map(b => `<tr class="click" onclick="go('bill',{bill:'${esc(b.billNo)}'})"><td><b>${esc(b.billNo)}</b>${b.sourceSystem ? `<div class="hint">via ${esc(b.sourceSystem)}</div>` : ''}</td><td>${code(b.controlNumber)}</td><td>${esc(b.customerName)}</td><td>${b.subSourceCodes.map(code).join(' ')}</td><td>${dmy(b.billDate)}</td><td>${dmy(b.dueDate)}</td><td class="n">${num(b.total)}</td><td class="n">${num(b.balance)}</td><td>${pill(b.status)}</td></tr>`).join('')}</table>`;
 }
 
 async function vDashboard() {
@@ -232,7 +232,7 @@ async function vBill() {
   return `<div class="noprint" style="margin-bottom:10px"><a style="color:var(--blue);cursor:pointer" onclick="go('bills')">← All bills</a></div>
   <div class="card"><div class="billhead"><div><div class="hint">Bill no.</div><h1>${esc(b.billNo)} ${pill(s)}</h1><div class="hint" style="margin-top:8px">GePG control number</div><div class="cn">${esc(b.controlNumber).replace(/(\d{4})(?=\d)/g, '$1 ')}</div></div>
    <div style="text-align:right"><div class="hint">Balance due</div><div style="font-size:26px;font-weight:700;color:${s === 'PAID' ? 'var(--green-dark)' : s === 'OVERDUE' ? 'var(--red)' : 'var(--ink)'}">${fmt(b.balance)}</div><div class="hint">of ${fmt(b.total)}${b.daysOverdue ? ' · ' + b.daysOverdue + ' days overdue' : ''}</div></div></div>
-   <div class="meta"><div><span>Customer</span>${esc(c.name)}</div><div><span>TIN</span>${esc(c.tin)}</div><div><span>Bill date</span>${dmy(b.billDate)}</div><div><span>Due date</span>${dmy(b.dueDate)}</div><div><span>Chargeable item</span>${esc(b.itemRef || '—')}</div><div><span>Region</span>${esc(c.region || '—')}</div><div><span>Phone</span>${esc(c.phone || '—')}</div><div><span>Reminders sent</span>${b.reminderCount ? b.reminderCount + ' (last ' + dmy(b.lastReminderOn) + ')' : 'None'}</div><div><span>Issued by</span>${esc(b.createdBy)}</div>${b.cancelReason ? `<div class="w2"><span>Cancel reason</span>${esc(b.cancelReason)}</div>` : ''}</div></div>
+   <div class="meta"><div><span>Customer</span>${esc(c.name)}</div><div><span>TIN</span>${esc(c.tin)}</div><div><span>Bill date</span>${dmy(b.billDate)}</div><div><span>Due date</span>${dmy(b.dueDate)}</div><div><span>Chargeable item</span>${esc(b.itemRef || '—')}</div><div><span>Region</span>${esc(c.region || '—')}</div><div><span>Phone</span>${esc(c.phone || '—')}</div><div><span>Reminders sent</span>${b.reminderCount ? b.reminderCount + ' (last ' + dmy(b.lastReminderOn) + ')' : 'None'}</div><div><span>Issued by</span>${esc(b.createdBy)}</div>${b.sourceSystem ? `<div><span>Source system</span>${esc(b.sourceSystem)}</div><div><span>Source reference</span>${esc(b.externalRef)}</div>` : ''}${b.cancelReason ? `<div class="w2"><span>Cancel reason</span>${esc(b.cancelReason)}</div>` : ''}</div></div>
   <div class="card"><h2>Bill lines</h2><table><tr><th>Sub-source</th><th>Description</th><th>Rate class</th><th class="n">Qty</th><th class="n">Rate (TZS)</th><th class="n">Amount (TZS)</th><th>Tariff</th></tr>
    ${b.lines.map(l => `<tr><td>${code(l.subSourceCode)}<div class="hint">${esc(l.subSourceName)}<br>GFS ${esc(l.gfsCode)} · ${LABEL[l.fund]}</div></td><td>${esc(l.description)}</td><td>${esc(l.rateClass)}</td><td class="n">${num(l.quantity)}<div class="hint">${esc(l.billingUnit)}</div></td><td class="n">${l.billingUnit.includes('%') ? Number(l.unitRate) + '%' : num(l.unitRate)}</td><td class="n">${num(l.amount)}</td><td>v${l.tariffVersion}<div class="hint">${esc(l.legalBasis)}</div></td></tr>`).join('')}
    <tr class="tot"><td colspan="5">Total</td><td class="n">${num(b.total)}</td><td></td></tr></table></div>
@@ -299,8 +299,32 @@ async function vReports() {
   ${r.roadsFund.length ? `<table><tr><th>Sub-source</th><th class="n">Collected (TZS)</th></tr>${r.roadsFund.map(x => `<tr><td>${code(x.code)} ${esc(x.name)}</td><td class="n">${num(x.collected)}</td></tr>`).join('')}</table>` : '<div class="empty">Nothing collected for the Roads Fund yet.</div>'}</div>`;
 }
 
+async function vSystems() {
+  const [systems, events] = await Promise.all([api('/api/source-systems'), api('/api/source-systems/events')]);
+  const created = st.createdSystem; st.createdSystem = null;
+  return `<h1>Connected systems</h1><p class="lead">External systems, such as the weighbridge, that send charges here. This system prices them, issues the bill and GePG control number, and notifies the source system when the bill is paid.</p>
+  ${created ? `<div class="note"><b>${esc(created.system.code)} registered.</b> Give these to the ${esc(created.system.name)} team now; they will not be shown again.<br>API key: <span class="code">${esc(created.apiKey)}</span><br>Webhook secret: <span class="code">${esc(created.webhookSecret)}</span></div>` : ''}
+  ${isChecker() ? `<div class="actions" style="margin-bottom:12px"><button class="btn sm" onclick="st.showNewSystem=!st.showNewSystem;render()">${st.showNewSystem ? 'Close' : '＋ Register system'}</button></div>` : ''}
+  ${st.showNewSystem && isChecker() ? `<div class="card"><h2>Register a source system</h2><div class="fg">
+   <div><label for="ss-code">Code</label><input id="ss-code" placeholder="e.g. WBMS" style="text-transform:uppercase"></div>
+   <div class="w2"><label for="ss-name">Name</label><input id="ss-name" placeholder="e.g. Weighbridge Management System"></div>
+   <div><label for="ss-subs">Allowed sub-sources</label><input id="ss-subs" value="AL-01,AL-02"></div>
+   <div class="w4"><label for="ss-url">Payment callback URL (https)</label><input id="ss-url" placeholder="https://weighbridge.example.go.tz/api/billing-events"></div>
+   <div><button class="btn" onclick="registerSystem()">Register and create API key</button></div></div></div>` : ''}
+  <div class="card"><h2>Systems</h2>${systems.length ? `<table><tr><th>Code</th><th>Name</th><th>Allowed sub-sources</th><th>Callback URL</th><th class="n">Pending</th><th class="n">Failed</th><th>Status</th><th></th></tr>
+   ${systems.map(x => `<tr><td>${code(x.code)}</td><td>${esc(x.name)}<div class="hint">added by ${esc(x.createdBy)}</div></td><td>${x.allowedSubSources.map(code).join(' ')}</td><td>${x.callbackUrl ? esc(x.callbackUrl) : '<span class="hint">None: system polls for status</span>'}</td><td class="n">${x.pendingEvents}</td><td class="n">${x.failedEvents}</td><td>${pill(x.active ? 'ACTIVE' : 'SUSPENDED')}</td><td>${isChecker() ? `<button class="btn o sm" onclick="act(()=>post('/api/source-systems/${x.code}/active',{active:${!x.active}}),'${x.code} ${x.active ? 'disabled' : 'enabled'}.')">${x.active ? 'Disable' : 'Enable'}</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="empty">No systems registered.</div>'}</div>
+  <div class="card"><h2>Notifications sent to systems</h2>${events.length ? `<table><tr><th>#</th><th>System</th><th>Bill</th><th>Source ref</th><th>Event</th><th>Status</th><th class="n">Attempts</th><th>Last error</th><th></th></tr>
+   ${events.map(e => `<tr><td>${e.id}</td><td>${code(e.systemCode)}</td><td><a style="color:var(--blue);cursor:pointer" onclick="go('bill',{bill:'${esc(e.billNo)}'})">${esc(e.billNo)}</a></td><td>${esc(e.externalRef)}</td><td>${esc(e.eventType)}</td><td>${pill(e.status)}</td><td class="n">${e.attempts}</td><td class="hint">${esc(e.lastError || '')}</td><td>${isChecker() && e.status !== 'DELIVERED' ? `<button class="btn o sm" onclick="act(()=>post('/api/source-systems/events/${e.id}/retry'),'Event ${e.id} queued for retry.')">Retry now</button>` : ''}</td></tr>`).join('')}</table>` : '<div class="empty">No notifications yet. They are created when a bill from a connected system is paid, updated or cancelled, if the system has a callback URL.</div>'}</div>`;
+}
+function registerSystem() {
+  const v = id => $(id).value.trim();
+  return act(() => post('/api/source-systems', { code: v('ss-code').toUpperCase(), name: v('ss-name'), callbackUrl: v('ss-url') || null,
+    allowedSubSources: v('ss-subs').split(',').map(x => x.trim()).filter(Boolean) })
+    .then(r => { st.showNewSystem = false; st.createdSystem = r; return r; }), r => `${r.system.code} registered. Copy its API key now.`);
+}
+
 /* ---------- render ---------- */
-const VIEWS = { dashboard: vDashboard, sources: vSources, newbill: vNewBill, bills: vBills, bill: vBill, payments: vPayments, customers: vCustomers, reports: vReports };
+const VIEWS = { dashboard: vDashboard, sources: vSources, newbill: vNewBill, bills: vBills, bill: vBill, payments: vPayments, customers: vCustomers, systems: vSystems, reports: vReports };
 let renderSeq = 0;
 async function render() {
   const seq = ++renderSeq;

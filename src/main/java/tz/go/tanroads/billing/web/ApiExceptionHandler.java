@@ -2,6 +2,7 @@ package tz.go.tanroads.billing.web;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -39,6 +40,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HandlerMethodValidationException.class)
     ResponseEntity<ApiError> invalidParams(HandlerMethodValidationException e) {
         return error(HttpStatus.BAD_REQUEST, "Invalid request", null);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ApiError> conflict(DataIntegrityViolationException e) {
+        return error(HttpStatus.CONFLICT, "The record conflicts with an existing one (for example the same reference sent twice at once). Retry the request.", null);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

@@ -52,7 +52,7 @@ public final class Mapper {
         List<String> codes = b.getLines().stream().map(l -> l.getSubSource().getCode()).distinct().toList();
         return new BillSummaryDto(b.getBillNo(), b.getControlNumber(), b.getCustomer().getName(), codes,
                 b.getBillDate(), b.getDueDate(), b.getTotalAmount(), b.balance().max(java.math.BigDecimal.ZERO),
-                b.status(today).name());
+                b.status(today).name(), b.getSourceSystem() == null ? null : b.getSourceSystem().getCode());
     }
 
     public static BillDto bill(Bill b, LocalDate today) {
@@ -62,7 +62,20 @@ public final class Mapper {
                 b.getDueDate(), b.getItemRef(), b.getTotalAmount(), b.paidAmount(),
                 b.balance().max(java.math.BigDecimal.ZERO), status.name(), b.getReminderCount(),
                 b.getLastReminderOn(), b.getCreatedBy(), b.getCancelReason(), overdue,
+                b.getSourceSystem() == null ? null : b.getSourceSystem().getName() + " (" + b.getSourceSystem().getCode() + ")",
+                b.getExternalRef(),
                 b.getLines().stream().map(Mapper::line).toList(),
                 b.getPayments().stream().map(Mapper::payment).toList());
+    }
+
+    public static SourceSystemDto sourceSystem(SourceSystem s, long pending, long failed) {
+        return new SourceSystemDto(s.getCode(), s.getName(), s.getCallbackUrl(), s.allowedList(), s.isActive(),
+                s.getCreatedBy(), s.getCreatedAt(), pending, failed);
+    }
+
+    public static IntegrationEventDto event(IntegrationEvent e) {
+        return new IntegrationEventDto(e.getId(), e.getSourceSystem().getCode(), e.getBill().getBillNo(),
+                e.getBill().getExternalRef(), e.getEventType().name(), e.getStatus().name(), e.getAttempts(),
+                e.getNextAttemptAt(), e.getLastError(), e.getCreatedAt(), e.getDeliveredAt());
     }
 }

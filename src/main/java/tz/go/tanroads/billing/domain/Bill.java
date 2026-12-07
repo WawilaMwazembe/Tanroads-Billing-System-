@@ -29,6 +29,14 @@ public class Bill {
     private String createdBy;
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /** Set when the bill was raised by an external system (e.g. the weighbridge) through the integration API. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "source_system_id")
+    private SourceSystem sourceSystem;
+
+    /** The source system's own reference, e.g. the weighbridge ticket number. Unique per source system. */
+    private String externalRef;
+
     @OneToMany(mappedBy = "bill", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<BillLine> lines = new ArrayList<>();
@@ -83,6 +91,10 @@ public class Bill {
     public String getCreatedBy() { return createdBy; }
     public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public SourceSystem getSourceSystem() { return sourceSystem; }
+    public void setSourceSystem(SourceSystem sourceSystem) { this.sourceSystem = sourceSystem; }
+    public String getExternalRef() { return externalRef; }
+    public void setExternalRef(String externalRef) { this.externalRef = externalRef; }
     public List<BillLine> getLines() { return lines; }
     public List<Payment> getPayments() { return payments; }
 }

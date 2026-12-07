@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tz.go.tanroads.billing.api.*;
 import tz.go.tanroads.billing.domain.*;
 import tz.go.tanroads.billing.gepg.GepgClient;
+import tz.go.tanroads.billing.integration.IntegrationEventService;
 import tz.go.tanroads.billing.repo.BillRepository;
 import tz.go.tanroads.billing.repo.CustomerRepository;
 import tz.go.tanroads.billing.repo.SubSourceRepository;
@@ -26,16 +27,26 @@ public class BillingService {
     private final SubSourceRepository subSources;
     private final GepgClient gepg;
     private final AuditService audit;
+    private final IntegrationEventService events;
     private final Clock clock;
 
     public BillingService(BillRepository bills, CustomerRepository customers, SubSourceRepository subSources,
-                          GepgClient gepg, AuditService audit, Clock clock) {
+                          GepgClient gepg, AuditService audit, IntegrationEventService events, Clock clock) {
         this.bills = bills; this.customers = customers; this.subSources = subSources;
-        this.gepg = gepg; this.audit = audit; this.clock = clock;
+        this.gepg = gepg; this.audit = audit; this.events = events; this.clock = clock;
     }
 
     @Transactional
     public BillDto createBill(BillRequest req, String user) {
+        return Mapper.bill(issue(req, user, null, null), today());
+    }
+
+    /**
+     * Prices and issues a bill. source/externalRef are set when the charge came from another system
+     * (e.g. the weighbridge) through the integration API; both are null for bills raised in this system.
+     */
+    @Transactional
+    public Bill issue(BillRequest req, String user, SourceSystem source, String externalRef) {
         LocalDate today = today();
         Customer customer = customers.findById(req.customerId())
                 .orElseThrow(() -> new NotFoundException("Customer " + req.customerId() + " not found"));
@@ -47,6 +58,8 @@ public class BillingService {
         bill.setBillDate(billDate);
         bill.setItemRef(req.itemRef() == null || req.itemRef().isBlank() ? null : req.itemRef().trim());
         bill.setCreatedBy(user);
+        bill.setSourceSystem(source);
+        bill.setExternalRef(externalRef);
 
         int dueDays = 0;
         for (BillLineRequest lr : req.lines()) {
@@ -73,7 +86,7 @@ public class BillingService {
         bill.setControlNumber(gepg.requestControlNumber(bill));
         audit.log(user, "BILL_ISSUED", "Bill", bill.getBillNo(),
                 "Control " + bill.getControlNumber() + ", total " + bill.getTotalAmount());
-        return Mapper.bill(bill, today);
+        return bill;
     }
 
     @Transactional(readOnly = true)
@@ -136,6 +149,7 @@ public class BillingService {
                         + unpaid.setScale(0, RoundingMode.HALF_UP).toPlainString()));
         b.recalculateTotal();
         gepg.updateBill(b);
+        events.enqueue(b, IntegrationEventType.BILL_UPDATED, null);
         audit.log(user, "PENALTY_APPLIED", "Bill", billNo, "AL-03 amount " + amount);
         return Mapper.bill(b, today);
     }
@@ -151,6 +165,7 @@ public class BillingService {
         b.setCancelled(true);
         b.setCancelReason(reason.trim());
         gepg.cancelBill(b);
+        events.enqueue(b, IntegrationEventType.BILL_CANCELLED, null);
         audit.log(user, "BILL_CANCELLED", "Bill", billNo, reason);
         return Mapper.bill(b, today());
     }
